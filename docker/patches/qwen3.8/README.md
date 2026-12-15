@@ -46,6 +46,11 @@ The vLLM order is:
 15. Support NVIDIA Nemotron Labs Dory2.0 models, including gated delta
     product layers, per-request recurrent loop counts, and prefix caching
     by loop count. [vLLM #69214](https://github.com/vllm-project/vllm/pull/69214)
+16. Pass the shared FC1 activation scale as a scalar when FlashInfer CUTLASS
+    receives pre-quantized NVFP4 tokens. vLLM repeats the same calibrated scale
+    for each expert during weight preparation. A vector selects per-expert
+    scaling in FlashInfer and prevents both Gemma NVFP4 recipes from starting.
+    [FlashInfer #10373](https://github.com/flashinfer-ai/flashinfer/pull/10373)
 
 Disk-offloaded PLE tables from
 [#59958](https://github.com/vllm-project/vllm/pull/59958) are supplied by upstream
@@ -75,6 +80,38 @@ Canonical NVFP4 W4A4 MoE from
 upstream commit `397b9607c83cf201f3c44684c555c3698869b6bd`.
 
 ## Integration and refresh
+
+The December 13 regular stack applies to vLLM
+`b052dcda175ed3cd9c912dce9ee367c4a54db757` and FlashInfer
+`4dccc37c68803818aa5b4bc2a765532fbe58d5a7`. All vendored PR heads
+match their recorded revisions. Patch 17 follows the upstream Mamba slice
+copy and flushes deferred checkpoint reads before the composed loader
+transforms dense weights or computes the sparse update mask. Patch 22
+registers the Dory2 graph boundary alongside the expanded Zaya operator list.
+
+The December 12 regular stack applies to vLLM
+`5f121cffb49909094ea8bc34ed6523656296afb0` and FlashInfer
+`e6ef468cd7ecd78036bd35bcb720618dfcc12115`. All vendored PR heads still
+match the recorded revisions, including the #60226 update in patch 21.
+Patch 04 retains the array-based adaptive verification call, and FlashInfer
+patch 02 preserves the cuDNN batched MXFP8 input handling.
+Patch 03 keeps DFlash's attention-context import and follows the AMD MTP
+import cleanup. Patches 04, 07 and 10 follow the target configuration changes,
+including the runtime default for FlashInfer autotuning. Patch 22 registers
+the Dory2 graph boundary in the target attention operator list. The cuDNN
+patcher skips both regular sources at these revisions.
+
+The December 9 regular stack targets vLLM
+`f6313a38f91b86a0bfb64e1a3899620fe9570ce5` and FlashInfer
+`f1d6774a7565e5fe4645d80833353ae399ef643a`. The vendored PR heads are
+unchanged. Patch 21 carries the current #60226 revision on top of patch 03.
+Patch 03 preserves the target's shared-head assertion on AMD and NVIDIA.
+Patch 16 retains the GPU worker's peak-tracking imports. Patch 17 skips
+checkpoint reads for the embeddings and output head that Qwen4 MTP shares
+with its target, and exercises lazy loader selection through
+`get_model_loader_cls`. Closed, unmerged #54912, #59021 and #60646 remain
+necessary for QSA ring sizing, independent linear backend selection and CSF
+scale decoding respectively.
 
 The December 4 regular series applied to vLLM
 `2dab11399a5f302f93101fc696284640974564d0` and FlashInfer
